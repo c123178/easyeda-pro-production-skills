@@ -2,6 +2,10 @@
 
 > Battle-tested EasyEDA Pro (嘉立创EDA专业版) Agent Skills, verified JLCPCB SMT/stackup/impedance references, and a zero-dependency Node.js helper CLI for AI coding agents.
 
+## Install & Self-Test
+- One-line install (`skills.sh`): `npx skills add c123178/easyeda-pro-production-skills`
+- Repository self-verification: `node tools/verify-repo.mjs`
+
 ## Why Use This Repo
 - Extends official EasyEDA skills with real-world PCB manufacturing guardrails, verified JLCPCB stackups, live no-login JLCPCB SMT inventory/pricing lookup, Freerouting DSN/SES cleanup playbooks, and multi-window safe tooling.
 - Standard `skills/<name>/SKILL.md` layout compatible with Claude Code, OpenAI Codex, Antigravity, Cursor, and OpenCode.
