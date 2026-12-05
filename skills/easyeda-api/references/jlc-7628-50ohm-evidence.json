@@ -1,0 +1,195 @@
+{
+  "queried": "2026-11-03 Asia/Shanghai",
+  "source": "https://tools.jlc.com/jlcTools/index.html#/impedanceCalculateNew",
+  "stack": [
+    {
+      "material": "1oz",
+      "dielectricThick": 0,
+      "Dk": 4.2,
+      "topCopper": 0.035,
+      "bottomCopper": 0
+    },
+    {
+      "material": "7628 RC49% 8.6mil",
+      "dielectricThick": 0.2104,
+      "Dk": 4.4,
+      "topCopper": 0,
+      "bottomCopper": 0
+    },
+    {
+      "material": "1.1mm H/HOZ 含铜",
+      "dielectricThick": 1.065,
+      "Dk": 4.38,
+      "topCopper": 0.0152,
+      "bottomCopper": 0.0152
+    },
+    {
+      "material": "7628 RC49% 8.6mil",
+      "dielectricThick": 0.2104,
+      "Dk": 4.4,
+      "topCopper": 0,
+      "bottomCopper": 0
+    },
+    {
+      "material": "1oz",
+      "dielectricThick": 0,
+      "Dk": 4.2,
+      "topCopper": 0.035,
+      "bottomCopper": 0
+    }
+  ],
+  "inverse": {
+    "request": {
+      "accessId": "64d839eee1de489c99fea27c3fc8ad1d",
+      "impedance_calc_mark": "W2_CoatedMicrostrip1B",
+      "paramMd5": "67711c11d02613f068854b097bc1107e",
+      "impedance_calc_arg": {
+        "H1": 8.2835,
+        "Er1": 4.4,
+        "H2": 0,
+        "Er2": 0,
+        "H3": 0,
+        "Er3": 0,
+        "H4": 0,
+        "Er4": 0,
+        "W1": 8,
+        "W2": 7.3,
+        "G1": 0,
+        "G2": 0,
+        "S1": 0,
+        "D1": 0,
+        "O1": 0,
+        "T1": 1.6,
+        "REr": 0,
+        "C1": 1,
+        "C2": 0.6,
+        "C3": 0,
+        "CEr": 3.8,
+        "HZ0": 53,
+        "Zo": 50,
+        "dCalculateMode": 3,
+        "isLinkComputingMode": false,
+        "W2LinkW1Incr": 0.5,
+        "ZoTol": 0.005,
+        "MinW2": 2,
+        "MaxW2": 40
+      },
+      "uuid": "793ea1b8dc6d4d9eab7117bc1c3fcb30"
+    },
+    "submit": {
+      "status": 200,
+      "data": {
+        "message": null,
+        "result": "success",
+        "body": {
+          "impedance_calc_error_msg": "",
+          "impedance_calc_mark": "W2_CoatedMicrostrip1B",
+          "impedance_calc_result": {
+            "dCer": 122.711990513,
+            "dDelay": 6135.03692705,
+            "dErEff": 3.38279663382,
+            "dImpedance": 49.9954152923,
+            "dInductance": 306.723719002,
+            "dResultValid": 1,
+            "jBackCalc": {
+              "W1": 13.7795654297,
+              "W2": 13.2795654297
+            }
+          },
+          "impedance_calc_status": 0,
+          "impedance_calc_time": 204,
+          "paramMd5": "0a7318de8dafc0eafe3d129d33fff5e7",
+          "uuid": "793ea1b8dc6d4d9eab7117bc1c3fcb30",
+          "accessId": "64d839eee1de489c99fea27c3fc8ad1d"
+        },
+        "success": true
+      }
+    },
+    "response": {
+      "impedance_calc_error_msg": "",
+      "impedance_calc_mark": "W2_CoatedMicrostrip1B",
+      "impedance_calc_result": {
+        "dCer": 122.711990513,
+        "dDelay": 6135.03692705,
+        "dErEff": 3.38279663382,
+        "dImpedance": 49.9954152923,
+        "dInductance": 306.723719002,
+        "dResultValid": 1,
+        "jBackCalc": {
+          "W1": 13.7795654297,
+          "W2": 13.2795654297
+        }
+      },
+      "impedance_calc_status": 0,
+      "impedance_calc_time": 204,
+      "paramMd5": "0a7318de8dafc0eafe3d129d33fff5e7",
+      "uuid": "793ea1b8dc6d4d9eab7117bc1c3fcb30",
+      "accessId": "64d839eee1de489c99fea27c3fc8ad1d"
+    }
+  },
+  "forward": {
+    "request": {
+      "accessId": "6bfc932529004113bcd0c318ee21b625",
+      "impedance_calc_mark": "CoatedMicrostrip1B",
+      "paramMd5": "41c45fbca1de251b2b5dcc8c72955336",
+      "impedance_calc_arg": {
+        "H1": 8.2835,
+        "Er1": 4.4,
+        "H2": 0,
+        "Er2": 0,
+        "H3": 0,
+        "Er3": 0,
+        "H4": 0,
+        "Er4": 0,
+        "W1": 13.8,
+        "W2": 13.3,
+        "G1": 0,
+        "G2": 0,
+        "S1": 0,
+        "D1": 0,
+        "O1": 0,
+        "T1": 1.6,
+        "REr": 0,
+        "C1": 1,
+        "C2": 0.6,
+        "C3": 0,
+        "CEr": 3.8,
+        "HZ0": 53,
+        "Zo": 50,
+        "dCalculateMode": 3,
+        "isLinkComputingMode": false,
+        "W2LinkW1Incr": 0.5,
+        "ZoTol": 0.005,
+        "MinW2": 2,
+        "MaxW2": 40
+      },
+      "uuid": "469160731c6346568984402277bf9055"
+    },
+    "submit": {
+      "status": 200,
+      "data": {
+        "message": null,
+        "result": "success",
+        "body": null,
+        "success": true
+      }
+    },
+    "response": {
+      "accessId": "6bfc932529004113bcd0c318ee21b625",
+      "impedance_calc_error_msg": "",
+      "impedance_calc_mark": "CoatedMicrostrip1B",
+      "impedance_calc_result": {
+        "dCer": 122.812676929,
+        "dDelay": 6135.34788233,
+        "dErEff": 3.38313955763,
+        "dImpedance": 49.9569591327,
+        "dInductance": 306.503323422,
+        "dResultValid": 1
+      },
+      "impedance_calc_status": 0,
+      "impedance_calc_time": 47,
+      "paramMd5": "9a5cf23880a72556eca340b936b512f3",
+      "uuid": "469160731c6346568984402277bf9055"
+    }
+  }
+}

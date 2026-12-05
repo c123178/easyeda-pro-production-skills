@@ -1,0 +1,41 @@
+# EasyEDA Pro Production Skills
+
+> Battle-tested EasyEDA Pro (嘉立创EDA专业版) Agent Skills, verified JLCPCB SMT/stackup/impedance references, and a zero-dependency Node.js helper CLI for AI coding agents.
+
+## Why Use This Repo
+- Extends official EasyEDA skills with real-world PCB manufacturing guardrails, verified JLCPCB stackups, live no-login JLCPCB SMT inventory/pricing lookup, Freerouting DSN/SES cleanup playbooks, and multi-window safe tooling.
+- Standard `skills/<name>/SKILL.md` layout compatible with Claude Code, OpenAI Codex, Antigravity, Cursor, and OpenCode.
+
+## Skills
+- [easyeda-api](skills/easyeda-api/SKILL.md): Live EasyEDA Pro API (120+ classes, 62 enums, 70 interfaces), WebSocket bridge (ports 49620-49629), JLCPCB SMT API rules, stackup/impedance data, Freerouting DSN/SES workflow, and pre-delivery checklist. Triggers: `EasyEDA`, `嘉立创EDA`, `PCB`, `schematic`, `footprint`, `Freerouting`, `Specctra DSN/SES`.
+- [easyeda-eprj3](skills/easyeda-eprj3/SKILL.md): Offline folder-based `.eprj3` project authoring and validation scripts, hardened with LCSC-only library rules and PCB DFM constraints. Companion requirement: `https://github.com/easyeda/easyeda-pro-format-skill`.
+- [easyeda-schematic-net-fanout](skills/easyeda-schematic-net-fanout/SKILL.md): Module-box schematic layout and pin-to-net-flag/port fanout workflow with 10-mil schematic unit rules, API pitfalls, and live SMT verification.
+
+## Zero-Dependency Helper CLI
+- [tools/easyeda-helper.mjs](tools/easyeda-helper.mjs): Requires Node.js 18+, zero npm dependencies.
+  - `node tools/easyeda-helper.mjs status [--no-spawn]` — Scan ports 49620-49629, verify `service: "easyeda-bridge"`, list windows with project name & UUID.
+  - `node tools/easyeda-helper.mjs exec --window <id> (--code <js> | --file <path>)` — Run `eda.*` code on an explicit window.
+  - `node tools/easyeda-helper.mjs snapshot --window <id> [--out <path>]` — Single-RPC pre-edit PCB component & primitive-count baseline.
+  - `node tools/easyeda-helper.mjs diff --window <id> --baseline <snapshot.json>` — Structured post-edit regression diff.
+  - `node tools/easyeda-helper.mjs health --window <id> [--min-clearance-mil 40]` — Single-RPC BOM, native `pcb_Drc.check`, bottleneck `minWidthMil` IPC-2221 ampacity, single-pad/unrouted nets, and same-layer clearance report.
+  - `node tools/easyeda-helper.mjs eprj3-info <project-dir-or-file>` — Offline `.eprj3` / `.esch2` / `.epcb2` JSON-Lines summary.
+  - `node tools/easyeda-helper.mjs import-netlist --window <id> --type <EasyEDA|JLCEDA|Protel2|PADS|Allegro|DISA|DSNET> --file <path>` — Import netlist via `eda.sch_Netlist.setNetlist`.
+  - Env overrides: `EASYEDA_BRIDGE_SERVER`, `EASYEDA_TMP_DIR`.
+
+## Verified Production References
+- [PCB Build, Verification & Troubleshooting](skills/easyeda-api/references/pcb-build-verification.md): Pin/pad verification, API unit traps (PCB 1 mil vs SCH 10 mil), save-reopen-repour-DRC connectivity refresh, copper pour priority, Gerber/Gerbonara audit.
+- [JLCPCB JLC04161H-7628 50Ω L1/L2 Guide](skills/easyeda-api/references/jlc-7628-50ohm-L1.md) & [Evidence JSON](skills/easyeda-api/references/jlc-7628-50ohm-evidence.json): Official solver inputs/outputs (`W1=13.8 mil`, `49.957 Ω`) and `tools.jlc.com` WebSocket solver method.
+- Verified stackup/impedance captures:
+  - `skills/easyeda-api/references/user-impedance-JLC0216A-90ohm.png` (2L 90Ω diff: W=29 mil, S=8 mil)
+  - `skills/easyeda-api/references/user-stackup-JLC04161H-3313.png` (4L 1.56 mm stackup)
+  - `skills/easyeda-api/references/user-impedance-JLC04161H-3313-50ohm-L1.png` (4L 50Ω L1/L2: W=5.9 mil)
+  - `skills/easyeda-api/references/user-impedance-JLC04161H-3313-90ohm.png` (4L 90Ω diff: W=6.1 mil, S=8 mil)
+
+## Non-Negotiable Guardrails
+- Read [AGENTS.md](AGENTS.md) for the portable hardware/EDA rule set:
+  1. Never invent custom symbols, footprints, or devices; import strictly from LCSC or EasyEDA built-in libraries.
+  2. Query live JLCPCB SMT public API (`POST https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList`) before locking BOM parts; prefer in-stock Basic (`base`) / Preferred (`preferredComponentFlag=true`) parts and avoid `stockCount=0` or `C99000xxxx` placeholders.
+  3. Keep trace width uniform along each route (no mid-trace neckdown to squeeze past pads; detour or change layers instead).
+  4. Never route Layer-1 (component-side) traces or place vias underneath SMD R/C/L bodies between pads.
+  5. Keep controlled-impedance nets unrouted until fab stackup and target impedance parameters are verified.
+  6. Always save, reopen, repour affected copper, and run native `pcb_Drc.check(true, true, true)` + netlist/Gerber verification before declaring a board ready.
