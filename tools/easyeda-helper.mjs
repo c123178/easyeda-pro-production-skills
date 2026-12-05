@@ -401,11 +401,22 @@ const HEALTH_EDA_CODE = `return await (async () => {
   const pads = (rawPads || []).map((p) => ({
     net: safeSync(() => p.getState_Net()) ?? '',
     padNumber: safeSync(() => p.getState_PadNumber()) ?? '',
+    x: Number(safeSync(() => p.getState_X()) ?? 0),
+    y: Number(safeSync(() => p.getState_Y()) ?? 0),
   }));
   const lines = (rawLines || []).map((l) => ({
     net: safeSync(() => l.getState_Net()) ?? '',
     widthMil: Number(safeSync(() => l.getState_LineWidth()) ?? 0),
     layer: safeSync(() => l.getState_Layer()) ?? null,
+    x1: Number(safeSync(() => l.getState_StartX()) ?? 0),
+    y1: Number(safeSync(() => l.getState_StartY()) ?? 0),
+    x2: Number(safeSync(() => l.getState_EndX()) ?? 0),
+    y2: Number(safeSync(() => l.getState_EndY()) ?? 0),
+  }));
+  const vias = (rawVias || []).map((v) => ({
+    net: safeSync(() => v.getState_Net()) ?? '',
+    x: Number(safeSync(() => v.getState_X()) ?? 0),
+    y: Number(safeSync(() => v.getState_Y()) ?? 0),
   }));
   return {
     capturedAt: new Date().toISOString(),
@@ -414,13 +425,14 @@ const HEALTH_EDA_CODE = `return await (async () => {
       components: components.length,
       pads: pads.length,
       lines: lines.length,
-      vias: Array.isArray(rawVias) ? rawVias.length : null,
+      vias: vias.length,
       pours: Array.isArray(rawPours) ? rawPours.length : null,
     },
     drc: { result: drc, error: drcError },
     components,
     pads,
     lines,
+    vias,
   };
 })();`;
 
@@ -429,6 +441,238 @@ function ipc2221Outer1OzAmps(widthMil, tempRiseC = 10) {
   // IPC-2221 external trace, 1 oz copper (~1.378 mil)
   const areaMil2 = widthMil * 1.378;
   return 0.048 * Math.pow(tempRiseC, 0.44) * Math.pow(areaMil2, 0.725);
+}
+
+/** Count DRC errors from EasyEDA pcb_Drc.check() result structure. */
+function countDrcErrors(drc) {
+  if (!drc || drc.error) return null;
+  const list = Array.isArray(drc.result)
+    ? drc.result
+    : Array.isArray(drc.result?.result)
+      ? drc.result.result
+      : null;
+  if (Array.isArray(list)) {
+    let total = 0;
+    for (const item of list) {
+      if (item && Array.isArray(item.list)) {
+        for (const sub of item.list) {
+          total += sub && Array.isArray(sub.list) ? sub.list.length : 1;
+        }
+      } else {
+        total += 1;
+      }
+    }
+    return total;
+  }
+  if (typeof drc.result === 'boolean') return drc.result ? 0 : 1;
+  return drc.result ? 1 : 0;
+}
+
+/** Audit degree-2 (net, layer) trace vertices for sharp corners (< 125 deg), mid-trace micro-segments (< 4 mil), and hairpins (< 115 deg). */
+function auditSharpCorners(lines, pads, vias, angleThresholdDeg = 125) {
+  const isNearPadOrVia = (net, x, y) =>
+    vias.some((v) => v.net === net && Math.hypot(v.x - x, v.y - y) <= 1.0) ||
+    pads.some((p) => p.net === net && Math.hypot(p.x - x, p.y - y) <= 1.0);
+
+  const vkey = (net, lyr, x, y) => `${net}|${lyr}|${Math.round(x * 2) / 2}|${Math.round(y * 2) / 2}`;
+  const adj = new Map();
+  const segs = [];
+  const microSegments = [];
+
+  for (const s of lines) {
+    const len = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+    if (len < 0.05) continue;
+    const segIdx = segs.length;
+    const k1 = vkey(s.net, s.layer, s.x1, s.y1);
+    const k2 = vkey(s.net, s.layer, s.x2, s.y2);
+    segs.push({ idx: segIdx, net: s.net, layer: s.layer, x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2, len, k1, k2 });
+    if (!adj.has(k1)) adj.set(k1, []);
+    if (!adj.has(k2)) adj.set(k2, []);
+    adj.get(k1).push({ segIdx, otherKey: k2, vx: s.x1, vy: s.y1, ox: s.x2, oy: s.y2, len, s });
+    adj.get(k2).push({ segIdx, otherKey: k1, vx: s.x2, vy: s.y2, ox: s.x1, oy: s.y1, len, s });
+
+    if (len < 4.0 && !isNearPadOrVia(s.net, s.x1, s.y1) && !isNearPadOrVia(s.net, s.x2, s.y2)) {
+      microSegments.push({
+        net: s.net,
+        layer: s.layer,
+        len: Number(len.toFixed(2)),
+        x1: Number(s.x1.toFixed(2)),
+        y1: Number(s.y1.toFixed(2)),
+        x2: Number(s.x2.toFixed(2)),
+        y2: Number(s.y2.toFixed(2)),
+      });
+    }
+  }
+
+  const nonPadViaSharpCorners = [];
+  const padViaSharpCorners = [];
+  for (const vecs of adj.values()) {
+    if (vecs.length !== 2) continue;
+    const [a, b] = vecs;
+    const ax = a.ox - a.vx;
+    const ay = a.oy - a.vy;
+    const bx = b.ox - b.vx;
+    const by = b.oy - b.vy;
+    const la = Math.hypot(ax, ay);
+    const lb = Math.hypot(bx, by);
+    if (la < 0.05 || lb < 0.05) continue;
+    const cos = Math.max(-1, Math.min(1, (ax * bx + ay * by) / (la * lb)));
+    const deg = (Math.acos(cos) * 180) / Math.PI;
+    if (deg < angleThresholdDeg) {
+      const cx = a.vx;
+      const cy = a.vy;
+      const net = a.s.net;
+      const item = {
+        net,
+        layer: a.s.layer,
+        x: Number(cx.toFixed(2)),
+        y: Number(cy.toFixed(2)),
+        deg: Number(deg.toFixed(1)),
+      };
+      if (isNearPadOrVia(net, cx, cy)) padViaSharpCorners.push(item);
+      else nonPadViaSharpCorners.push(item);
+    }
+  }
+
+  // Macroscopic hairpins / foldbacks (< 75 deg) across 1-3 degree-2 bridge segments totaling <= 30 mil
+  const hairpins = [];
+  for (const segA of segs) {
+    if (segA.len < 6.0) continue;
+    for (const [startKey, farX, farY] of [
+      [segA.k1, segA.x2, segA.y2],
+      [segA.k2, segA.x1, segA.y1],
+    ]) {
+      const startVecs = adj.get(startKey);
+      if (!startVecs || startVecs.length !== 2) continue;
+      let curKey = startKey;
+      let prevSegIdx = segA.idx;
+      let bridgeLen = 0;
+      let bridgeCount = 0;
+      let hasPadViaOnBridge = false;
+
+      while (bridgeCount < 3) {
+        const vecs = adj.get(curKey);
+        if (!vecs || vecs.length !== 2) break;
+        const nextEdge = vecs.find((v) => v.segIdx !== prevSegIdx);
+        if (!nextEdge) break;
+        if (isNearPadOrVia(segA.net, nextEdge.vx, nextEdge.vy)) {
+          hasPadViaOnBridge = true;
+          break;
+        }
+        bridgeLen += nextEdge.len;
+        bridgeCount += 1;
+        if (bridgeLen > 30.0) break;
+
+        const nextEndKey = nextEdge.otherKey;
+        const endVecs = adj.get(nextEndKey);
+        if (!endVecs || endVecs.length !== 2) break;
+        const outEdge = endVecs.find((v) => v.segIdx !== nextEdge.segIdx);
+        if (!outEdge || outEdge.segIdx === segA.idx) break;
+
+        if (outEdge.len >= 6.0) {
+          if (segA.idx < outEdge.segIdx && !isNearPadOrVia(segA.net, outEdge.vx, outEdge.vy)) {
+            const uax = (farX - (startKey === segA.k1 ? segA.x1 : segA.x2)) / segA.len;
+            const uay = (farY - (startKey === segA.k1 ? segA.y1 : segA.y2)) / segA.len;
+            const ubx = (outEdge.ox - outEdge.vx) / outEdge.len;
+            const uby = (outEdge.oy - outEdge.vy) / outEdge.len;
+            const cos = Math.max(-1, Math.min(1, uax * ubx + uay * uby));
+            const deg = (Math.acos(cos) * 180) / Math.PI;
+            if (deg < 75 && !hasPadViaOnBridge) {
+              const bx = startKey === segA.k1 ? segA.x1 : segA.x2;
+              const by = startKey === segA.k1 ? segA.y1 : segA.y2;
+              hairpins.push({
+                net: segA.net,
+                layer: segA.layer,
+                deg: Number(deg.toFixed(1)),
+                bridgeLen: Number(bridgeLen.toFixed(2)),
+                bridgeSegs: bridgeCount,
+                x: Number(bx.toFixed(2)),
+                y: Number(by.toFixed(2)),
+                toX: Number(outEdge.vx.toFixed(2)),
+                toY: Number(outEdge.vy.toFixed(2)),
+              });
+            }
+          }
+          break;
+        }
+        prevSegIdx = nextEdge.segIdx;
+        curKey = nextEndKey;
+      }
+    }
+  }
+
+  return {
+    angleThresholdDeg,
+    passed: nonPadViaSharpCorners.length === 0 && hairpins.length === 0 && microSegments.length === 0,
+    nonPadViaSharpCornerCount: nonPadViaSharpCorners.length,
+    hairpinCount: hairpins.length,
+    microSegmentCount: microSegments.length,
+    padViaSharpCornerCount: padViaSharpCorners.length,
+    samples: nonPadViaSharpCorners.slice(0, 20),
+    hairpinSamples: hairpins.slice(0, 20),
+    microSegmentSamples: microSegments.slice(0, 20),
+    padViaSamples: padViaSharpCorners.slice(0, 10),
+  };
+}
+
+/** Audit routed signal length against pad-to-pad Euclidean MST lower bound to catch excessive detours. */
+function auditDetours(lines, pads, thresholdRatio = 2.2) {
+  const skipNets = new Set(['GND', 'VBAT_6S', '3V3', '5V']);
+  const lenByNet = new Map();
+  for (const s of lines) {
+    const net = String(s.net || '').trim();
+    if (!net || skipNets.has(net)) continue;
+    lenByNet.set(net, (lenByNet.get(net) ?? 0) + Math.hypot(s.x2 - s.x1, s.y2 - s.y1));
+  }
+  const padsByNet = new Map();
+  for (const p of pads) {
+    const net = String(p.net || '').trim();
+    if (!net || skipNets.has(net)) continue;
+    if (!padsByNet.has(net)) padsByNet.set(net, []);
+    padsByNet.get(net).push(p);
+  }
+  const flagged = [];
+  for (const [net, totalLen] of lenByNet.entries()) {
+    const ps = padsByNet.get(net) || [];
+    if (ps.length < 2) continue;
+    const used = new Set([0]);
+    let mst = 0;
+    while (used.size < ps.length) {
+      let best = Infinity;
+      let bi = -1;
+      for (const i of used) {
+        for (let j = 0; j < ps.length; j += 1) {
+          if (used.has(j)) continue;
+          const d = Math.hypot(ps[i].x - ps[j].x, ps[i].y - ps[j].y);
+          if (d < best) {
+            best = d;
+            bi = j;
+          }
+        }
+      }
+      if (bi === -1) break;
+      used.add(bi);
+      mst += best;
+    }
+    if (mst >= 50) {
+      const ratio = totalLen / mst;
+      if (ratio > thresholdRatio) {
+        flagged.push({
+          net,
+          pads: ps.length,
+          routedMil: Number(totalLen.toFixed(0)),
+          mstMil: Number(mst.toFixed(0)),
+          ratio: Number(ratio.toFixed(2)),
+        });
+      }
+    }
+  }
+  flagged.sort((a, b) => b.ratio - a.ratio);
+  return {
+    thresholdRatio,
+    flaggedCount: flagged.length,
+    flagged,
+  };
 }
 
 async function cmdHealth(flags) {
@@ -512,13 +756,59 @@ async function cmdHealth(flags) {
     }
   }
 
+  const sharpCornerAudit = auditSharpCorners(raw.lines || [], raw.pads || [], raw.vias || [], 125);
+  const detourAudit = auditDetours(raw.lines || [], raw.pads || [], 2.2);
+  const diffViaMap = new Map();
+  for (const v of raw.vias || []) {
+    const net = String(v.net || '').trim();
+    if (!net || !/(USB_D[PN]|_D[PN]$|DIFF_[PN]$)/i.test(net)) continue;
+    diffViaMap.set(net, (diffViaMap.get(net) ?? 0) + 1);
+  }
+  const diffViaNets = [...diffViaMap.entries()].map(([net, viaCount]) => ({ net, viaCount }));
+  const usbDiffViaCount = diffViaNets
+    .filter((x) => /^USB_D[PN]$/i.test(x.net))
+    .reduce((s, x) => s + x.viaCount, 0);
+  const drcErrorCount = countDrcErrors(raw.drc);
+  const blockers = [];
+  if (drcErrorCount === null) blockers.push('Native DRC execution failed (see drc.error)');
+  else if (drcErrorCount > 0) blockers.push(`Native DRC reported ${drcErrorCount} error(s)`);
+  if (sharpCornerAudit.nonPadViaSharpCornerCount > 0) {
+    blockers.push(
+      `Found ${sharpCornerAudit.nonPadViaSharpCornerCount} non-pad/via trace bend(s) < 125° (90°/acute corners forbidden)`,
+    );
+  }
+  if (sharpCornerAudit.hairpinCount > 0) {
+    blockers.push(
+      `Found ${sharpCornerAudit.hairpinCount} macroscopic hairpin/foldback(s) < 75° across <= 30 mil bridge`,
+    );
+  }
+  if (sharpCornerAudit.microSegmentCount > 0) {
+    blockers.push(
+      `Found ${sharpCornerAudit.microSegmentCount} mid-trace micro-segment(s) < 4 mil`,
+    );
+  }
+
   return {
     ok: true,
     windowId,
     capturedAt: raw.capturedAt,
     project: raw.project,
     counts: raw.counts,
+    preDeliveryGate: {
+      passed: blockers.length === 0,
+      drcErrorCount,
+      nonPadViaSharpCornerCount: sharpCornerAudit.nonPadViaSharpCornerCount,
+      hairpinCount: sharpCornerAudit.hairpinCount,
+      microSegmentCount: sharpCornerAudit.microSegmentCount,
+      blockers,
+    },
     drc: raw.drc,
+    sharpCornerAudit,
+    detourAudit,
+    diffPairViaAudit: {
+      usbDiffViaCount,
+      nets: diffViaNets,
+    },
     connectivityScreening: {
       totalNamedNets: allNets.length,
       singlePadNets,

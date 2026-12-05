@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "Production-hardened EasyEDA Pro (嘉立创EDA专业版) AI Agent skills, JLCPCB SMT/stackup/impedance playbooks, and zero-dependency helper CLI.",
-    "version": "1.0.0"
+    "version": "1.0.1"
   },
   "plugins": [
     {
       "name": "easyeda-pro-production",
       "source": "./",
       "description": "Three production-hardened EasyEDA Pro skills (live bridge API, offline .eprj3 authoring, schematic net fanout) plus JLCPCB SMT & impedance references.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "license": "MIT",
       "strict": false,
       "skills": [
