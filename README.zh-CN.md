@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/c123178/easyeda-pro-production-skills)](https://github.com/c123178/easyeda-pro-production-skills/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Node.js >= 18](https://img.shields.io/badge/Node.js-%3E%3D18-339933.svg)](https://nodejs.org/)
-[![Agent Skills: 3](https://img.shields.io/badge/Agent%20Skills-3-purple.svg)](#目录结构)
+[![Agent Skills: 4](https://img.shields.io/badge/Agent%20Skills-4-purple.svg)](#目录结构)
 [![CLI: Zero Dependencies](https://img.shields.io/badge/CLI-Zero%20Dependencies-orange.svg)](./tools/easyeda-helper.mjs)
 
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [AI 快速索引 (`llms.txt`)](./llms.txt) | [即插即用硬件规则 (`AGENTS.md`)](./AGENTS.md) | [贡献指南](./CONTRIBUTING.md)
@@ -16,7 +16,7 @@
 ## 一键安装
 
 ```bash
-# 通过 skills.sh CLI 一键安装全部 3 个实战技能
+# 通过 skills.sh CLI 一键安装全部 4 个实战技能
 npx skills add c123178/easyeda-pro-production-skills
 
 # 或仅针对特定助手安装单个技能
@@ -55,6 +55,7 @@ flowchart LR
 | **BOM 选出无货料、非 SMT 料、高换料费料或坏 UUID 卡死** | 免登录实时查询嘉立创公共 SMT 库存接口 `POST https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList`（读取 `stockCount`、`canPresaleNumber`、`base`/`preferredComponentFlag` 免换料费属性及阶梯价），并附 4 条实测避坑（客户端本地筛 `preferredComponentFlag`、搜基础库电容不加 `"16V"`、MΩ 电阻带 `"Ω"`、`getByLcscIds` 每批 3–4 个且放置前用 `lib_Device.get` 拦截如 `C96123` 等坏 UUID） | [`skills/easyeda-api/SKILL.md`](./skills/easyeda-api/SKILL.md)、[`skills/easyeda-eprj3/SKILL.md`](./skills/easyeda-eprj3/SKILL.md)、[`skills/easyeda-schematic-net-fanout/SKILL.md`](./skills/easyeda-schematic-net-fanout/SKILL.md)、[`AGENTS.md`](./AGENTS.md) |
 | **叠层与控阻抗凭经验估算** | 内置嘉立创官方叠层与阻抗计算证据包：两层 `JLC0216A`（USB 90 Ω 差分 W=29 mil / S=8 mil）、四层 `JLC04161H-3313`（50 Ω W=5.9 mil；90 Ω 差分 W=6.1 mil / S=8 mil）、四层 `JLC04161H-7628`（50 Ω W=13.8 mil，官方正算 49.957 Ω + JSON 证据 + `tools.jlc.com` WebSocket 编程查询法），并设硬门槛：板厂参数未确认前暂缓控阻抗网络布线 | [`skills/easyeda-api/SKILL.md`](./skills/easyeda-api/SKILL.md)、[`jlc-7628-50ohm-L1.md`](./skills/easyeda-api/references/jlc-7628-50ohm-L1.md)、[`jlc-7628-50ohm-evidence.json`](./skills/easyeda-api/references/jlc-7628-50ohm-evidence.json) |
 | **自动布线几何瑕疵与 DFM 隐患** | Freerouting DSN/SES 受约束布线与关键网保护流程；全板精确 45°/圆弧转角与零长度/错位端点清理；**同一线路保持统一线宽（禁止中途缩颈挤过焊盘）**；**阻容感（R/C/L）本体下方首层禁走线/禁打孔**；晶振布局与真实 `NO_POURS` 禁铺铜区（不误设 `NO_WIRES`/`NO_COMPONENTS`）；交付前默认全板加泪滴并复查 DRC；严禁自建符号/封装，100% 来源立创商城或自带库 | [`skills/easyeda-api/SKILL.md`](./skills/easyeda-api/SKILL.md)、[`pcb-build-verification.md`](./skills/easyeda-api/references/pcb-build-verification.md)、[`AGENTS.md`](./AGENTS.md) |
+| **无关对话平添上下文 / 排障步骤零散** | 渐进披露（Progressive Disclosure）路由：平时精简全局上下文，仅在排障/故障定位时按需加载 [`skills/troubleshooting-rules/SKILL.md`](./skills/troubleshooting-rules/SKILL.md)（先查链路、二分隔离、工具优先自查、状态先核实再解读、修后端到端复测与安全边界） | [`skills/troubleshooting-rules/SKILL.md`](./skills/troubleshooting-rules/SKILL.md)、[`AGENTS.md`](./AGENTS.md) |
 
 ---
 
@@ -112,7 +113,9 @@ easyeda-pro-production-skills/
     │   ├── format/, guide/, user-guide/       # 文档源码格式规范与扩展开发指南
     │   └── package.json
     ├── easyeda-eprj3/                         # 离线目录式 .eprj3 工程生成与校验（含选型/DFM硬规则）
-    └── easyeda-schematic-net-fanout/          # 模块化原理图布局与引脚网络扇出工作流
+    ├── easyeda-schematic-net-fanout/          # 模块化原理图布局与引脚网络扇出工作流
+    └── troubleshooting-rules/                 # 通用排障操作要求（仅故障定位/调试时按需加载）
+        └── SKILL.md                           # 链路梳理、二分隔离、工具优先、状态核实与修后复测
 ```
 
 > **离线 `.eprj3` 配套依赖说明**：使用 `skills/easyeda-eprj3` 时需同步安装官方未修改格式规范仓库 [`easyeda/easyeda-pro-format-skill`](https://github.com/easyeda/easyeda-pro-format-skill)（本仓库不重复拷贝其 1400+ 上游 Schema 文件）。
@@ -145,7 +148,7 @@ node tools/verify-repo.mjs
 
 在嘉立创EDA专业版客户端中安装并启用官方扩展 [`run-api-gateway`](https://jlc-ext.com/item/oshwhub/run-api-gateway)。
 
-如需手动接入助手，可将 `skills/` 下的 3 个目录复制或软链接到 `~/.claude/skills/`（Claude Code）、`~/.codex/skills/`（OpenAI Codex）或 Antigravity / Cursor / OpenCode 的技能目录，并可按需把根目录 [`AGENTS.md`](./AGENTS.md) 复制到你的硬件工程根目录。
+如需手动接入助手，可将 `skills/` 下的 4 个目录复制或软链接到 `~/.claude/skills/`（Claude Code）、`~/.codex/skills/`（OpenAI Codex）或 Antigravity / Cursor / OpenCode 的技能目录，并可按需把根目录 [`AGENTS.md`](./AGENTS.md) 复制到你的硬件工程根目录。
 
 ### 2. 使用 `tools/easyeda-helper.mjs`（零外部依赖，需 Node.js 18+）
 

@@ -2,8 +2,10 @@
 
 Drop-in ruleset for AI coding agents working on schematics, BOMs, and PCBs in **EasyEDA Pro (嘉立创EDA专业版)**.
 
-## 1. Read Skills & Verify Active Window First
-- Before schematic, BOM, part selection, or PCB operations, read the relevant skill files under `skills/` (`easyeda-api`, `easyeda-eprj3`, `easyeda-schematic-net-fanout`).
+## 1. Skill-First Routing (Progressive Disclosure) & Active Window Verification
+- Keep global context lean by loading domain skills on demand:
+  - **EasyEDA / PCB / Schematic / BOM / JLCPCB SMT**: Read the relevant skill files under `skills/` (`easyeda-api`, `easyeda-eprj3`, `easyeda-schematic-net-fanout`) BEFORE acting.
+  - **Troubleshooting / Fault Isolation**: Read [`skills/troubleshooting-rules/SKILL.md`](skills/troubleshooting-rules/SKILL.md) BEFORE proposing measurements, diagnostics, or fault-isolation steps.
 - Prefer `node tools/easyeda-helper.mjs <subcommand>` for bridge discovery (`status`), explicit-window execution (`exec`), pre/post-edit PCB `snapshot`/`diff`, single-RPC `health` checks, offline `eprj3-info`, and `import-netlist`.
 - Never trust cached ports or window IDs. Always verify `service === "easyeda-bridge"` on ports `49620–49629`, confirm the target project's UUID via `eda.dmt_Project.getCurrentProjectInfo()`, and pass `--window <windowId>` explicitly on every call.
 - Edit the existing project in place; never fork duplicate "final"/"delivery" project copies for routine fixes.

@@ -43,6 +43,7 @@ function checkSkillFrontmatter() {
     'skills/easyeda-api/SKILL.md',
     'skills/easyeda-eprj3/SKILL.md',
     'skills/easyeda-schematic-net-fanout/SKILL.md',
+    'skills/troubleshooting-rules/SKILL.md',
   ];
   for (const rel of skills) {
     const abs = path.join(repoRoot, rel);
@@ -54,6 +55,7 @@ function checkSkillFrontmatter() {
     assert(/^name:\s*\S+/m.test(fm), `Missing non-empty 'name:' in frontmatter of ${rel}`);
     assert(/^description:\s*\S+/m.test(fm), `Missing non-empty 'description:' in frontmatter of ${rel}`);
   }
+  return skills.length;
 }
 
 function checkMarkdownLinks() {
@@ -96,7 +98,7 @@ function checkPluginManifest() {
 }
 
 checkHelperCli();
-checkSkillFrontmatter();
+const skillCount = checkSkillFrontmatter();
 const linksChecked = checkMarkdownLinks();
 checkPluginManifest();
 
@@ -107,7 +109,7 @@ process.stdout.write(
       checksPassed: {
         helperCli: true,
         eprj3Sample: true,
-        skillFrontmatters: 3,
+        skillFrontmatters: skillCount,
         relativeDocLinksChecked: linksChecked,
         pluginManifest: true,
       },

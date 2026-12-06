@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/c123178/easyeda-pro-production-skills)](https://github.com/c123178/easyeda-pro-production-skills/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Node.js >= 18](https://img.shields.io/badge/Node.js-%3E%3D18-339933.svg)](https://nodejs.org/)
-[![Agent Skills: 3](https://img.shields.io/badge/Agent%20Skills-3-purple.svg)](#repository-layout)
+[![Agent Skills: 4](https://img.shields.io/badge/Agent%20Skills-4-purple.svg)](#repository-layout)
 [![CLI: Zero Dependencies](https://img.shields.io/badge/CLI-Zero%20Dependencies-orange.svg)](./tools/easyeda-helper.mjs)
 
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [AI Index (`llms.txt`)](./llms.txt) | [Drop-in Guardrails (`AGENTS.md`)](./AGENTS.md) | [Contributing](./CONTRIBUTING.md)
@@ -18,7 +18,7 @@ Designed for **Claude Code**, **OpenAI Codex**, **Antigravity**, **Cursor**, **O
 ## One-Line Install
 
 ```bash
-# Install all 3 production EasyEDA skills via skills.sh CLI
+# Install all 4 production skills via skills.sh CLI
 npx skills add c123178/easyeda-pro-production-skills
 
 # Or install a single skill for a specific agent
@@ -57,6 +57,7 @@ Upstream EasyEDA skills provide raw API docs and basic scripts, but real hardwar
 | **Out-of-stock, non-SMT, or high-feeder-fee BOM parts** & broken library UUIDs | No-login live JLCPCB SMT API query (`POST https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList`) reading `stockCount`, `canPresaleNumber`, `base` / `preferredComponentFlag` (¥0 feeder fee), and tiered pricing — plus 4 documented API pitfalls (client-side `preferredComponentFlag` filter, omitting `"16V"` on Basic caps, `"Ω"` for MΩ resistors, batching `getByLcscIds` 3–4 IDs + `lib_Device.get` non-null guard against hanging UUIDs like `C96123`) | [`skills/easyeda-api/SKILL.md`](./skills/easyeda-api/SKILL.md), [`skills/easyeda-eprj3/SKILL.md`](./skills/easyeda-eprj3/SKILL.md), [`skills/easyeda-schematic-net-fanout/SKILL.md`](./skills/easyeda-schematic-net-fanout/SKILL.md), [`AGENTS.md`](./AGENTS.md) |
 | **Unverified stackups & guessed impedance widths** | Verified JLCPCB stackup & calculator evidence pack: 2-layer `JLC0216A` (90 Ω USB diff: W=29 mil, S=8 mil), 4-layer `JLC04161H-3313` (50 Ω L1/L2: W=5.9 mil; 90 Ω diff: W=6.1 mil, S=8 mil), 4-layer `JLC04161H-7628` (50 Ω L1/L2: W=13.8 mil, official calc 49.957 Ω + JSON evidence + programmatic `tools.jlc.com` WebSocket solver method) + hard gate keeping controlled-impedance nets unrouted until fab parameters are confirmed | [`skills/easyeda-api/SKILL.md`](./skills/easyeda-api/SKILL.md), [`jlc-7628-50ohm-L1.md`](./skills/easyeda-api/references/jlc-7628-50ohm-L1.md), [`jlc-7628-50ohm-evidence.json`](./skills/easyeda-api/references/jlc-7628-50ohm-evidence.json) |
 | **Auto-router geometric defects & DFM traps** | Freerouting DSN/SES workflow protecting critical nets; exact 45°/arc corner rebuild; zero-length/degenerate segment & offset-endpoint cleanup; uniform trace width (no mid-trace neckdown — detour or change layers instead); no Layer-1 traces/vias under SMD R/C/L bodies; crystal layout + true `NO_POURS` keepout (not `NO_WIRES`/`NO_COMPONENTS`); default teardrops before delivery; strict LCSC / EasyEDA built-in library sourcing (no hallucinated custom parts) | [`skills/easyeda-api/SKILL.md`](./skills/easyeda-api/SKILL.md), [`pcb-build-verification.md`](./skills/easyeda-api/references/pcb-build-verification.md), [`AGENTS.md`](./AGENTS.md) |
+| **Context bloat & ad-hoc fault debugging** | Progressive-disclosure skill routing: keep global rules lean for unrelated tasks and load [`skills/troubleshooting-rules/SKILL.md`](./skills/troubleshooting-rules/SKILL.md) on demand for signal-path mapping, midpoint/branch isolation, autonomous tool checks before manual probing, state verification, and post-fix end-to-end re-testing | [`skills/troubleshooting-rules/SKILL.md`](./skills/troubleshooting-rules/SKILL.md), [`AGENTS.md`](./AGENTS.md) |
 
 ---
 
@@ -117,9 +118,11 @@ easyeda-pro-production-skills/
     │   ├── SKILL.md                           # Hardened with LCSC-only, SMT stock & PCB DFM rules
     │   ├── scripts/, templates/, docs/, examples/, test/
     │   └── package.json
-    └── easyeda-schematic-net-fanout/          # Module-box schematic placement & net-fanout workflow
-        ├── SKILL.md                           # Hardened with coordinate units, pitfalls & SMT checks
-        └── references/
+    ├── easyeda-schematic-net-fanout/          # Module-box schematic placement & net-fanout workflow
+    │   ├── SKILL.md                           # Hardened with coordinate units, pitfalls & SMT checks
+    │   └── references/
+    └── troubleshooting-rules/                 # On-demand universal hardware/embedded fault-isolation rules
+        └── SKILL.md                           # Signal mapping, midpoint checks, tool-first debug, post-fix rerun
 ```
 
 > **Companion Requirement for `.eprj3` Authoring:** `skills/easyeda-eprj3` requires the unmodified upstream format specification repo [`easyeda/easyeda-pro-format-skill`](https://github.com/easyeda/easyeda-pro-format-skill) to be installed alongside it (omitted here to avoid duplicating 1,400+ unchanged upstream schema files).
